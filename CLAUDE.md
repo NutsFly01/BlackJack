@@ -8,3 +8,5 @@ Publié avec GitHub Pages depuis la branche `main` : https://nutsfly01.github.io
 - C'est un projet pour s'amuser : chaque fois qu'une fonctionnalité ou un correctif est développé,
   **créer la pull request vers `main` et la fusionner directement**, sans demander de confirmation.
 - Écrire les textes du jeu, les commits et les pull requests en français.
+- À chaque modification de `style.css` ou `game.js`, incrémenter le numéro `?v=N` dans `index.html`
+  (sinon le navigateur garde l'ancienne version en cache sur GitHub Pages).
