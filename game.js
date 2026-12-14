@@ -1,7 +1,8 @@
 // ===== BlackJack + boutique de fonds d'écran =====
 
 const START_TOKENS = 500;
-const REFILL_TOKENS = 100; // petit bonus si on n'a plus rien
+const REFILL_TOKENS = 100; // petit bonus si on n'a plus de quoi miser
+const MIN_BET = 10;         // plus petit jeton
 const SAVE_KEY = "blackjack-save-v1";
 
 // Fonds d'écran disponibles à l'achat
@@ -36,6 +37,15 @@ function loadSave() {
   } catch (e) { /* sauvegarde invalide */ }
   return { tokens: START_TOKENS, owned: ["tapis"], active: "tapis", decks: 6, showCount: false };
 }
+// Si on ne peut plus miser, on complète jusqu'à REFILL_TOKENS. Renvoie le bonus donné.
+function refillIfBroke() {
+  if (save.tokens >= MIN_BET) return 0;
+  const bonus = REFILL_TOKENS - save.tokens;
+  save.tokens = REFILL_TOKENS;
+  persist();
+  return bonus;
+}
+
 function persist() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 }
@@ -258,10 +268,8 @@ function finish() {
   }
 
   save.tokens += payout;
-  if (save.tokens <= 0) {
-    save.tokens = REFILL_TOKENS;
-    el.message.textContent += ` — Plus de jetons ! Bonus de ${REFILL_TOKENS} 🪙 offert.`;
-  }
+  const bonus = refillIfBroke();
+  if (bonus) el.message.textContent += ` — Plus de jetons ! Bonus de ${bonus} 🪙 offert.`;
   persist();
   showControls("end");
   render(true);
@@ -335,8 +343,10 @@ function buy(wp) {
   save.tokens -= wp.price;
   save.owned.push(wp.id);
   save.active = wp.id;
-  bet = Math.min(bet, save.tokens);
   persist();
+  const bonus = refillIfBroke();
+  if (bonus) setMessage(`${wp.name} acheté ! Bonus de ${bonus} 🪙 offert pour continuer à jouer.`, "win");
+  bet = Math.min(bet, save.tokens);
   applyWallpaper();
   renderShop();
   render();
@@ -366,5 +376,7 @@ $("shopModal").onclick = (e) => { if (e.target.id === "shopModal") $("shopModal"
 
 // ----- Démarrage -----
 newShoe();
+const startBonus = refillIfBroke();
+if (startBonus) setMessage(`Plus de jetons ! Bonus de ${startBonus} 🪙 offert.`, "win");
 applyWallpaper();
 render();
