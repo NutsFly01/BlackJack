@@ -32,9 +32,9 @@ let save = loadSave();
 function loadSave() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (data && typeof data.tokens === "number") return data;
+    if (data && typeof data.tokens === "number") return { decks: 6, showCount: false, ...data };
   } catch (e) { /* sauvegarde invalide */ }
-  return { tokens: START_TOKENS, owned: ["tapis"], active: "tapis" };
+  return { tokens: START_TOKENS, owned: ["tapis"], active: "tapis", decks: 6, showCount: false };
 }
 function persist() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -43,22 +43,55 @@ function persist() {
 // ----- Cartes -----
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-let shoe = [];
+const DECK_OPTIONS = [1, 2, 4, 6, 8];
+const PENETRATION = 0.75; // la carte de coupe est placée à 75 % du sabot, comme au casino
 
-function newShoe(decks = 4) {
+// Le sabot : plusieurs paquets mélangés ensemble
+let shoe = [];
+let shoeSize = 0;
+let cutCard = 0;       // nombre de cartes restantes auquel on remélange
+let discards = 0;      // cartes dans la défausse
+let runningCount = 0;  // compte Hi-Lo des cartes vues
+let reshuffleNext = false;
+
+function newShoe() {
+  const decks = save.decks;
   shoe = [];
   for (let d = 0; d < decks; d++)
     for (const s of SUITS)
       for (const r of RANKS) shoe.push({ rank: r, suit: s });
+  // mélange de Fisher-Yates
   for (let i = shoe.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
   }
+  shoeSize = shoe.length;
+  cutCard = Math.round(shoeSize * (1 - PENETRATION));
+  runningCount = 0;
+  reshuffleNext = false;
+  // comme au casino, la première carte est brûlée (face cachée, non comptée)
+  shoe.pop();
+  discards = 1;
 }
-function draw() {
-  if (shoe.length < 20) newShoe();
-  return shoe.pop();
+
+// Valeur Hi-Lo : 2-6 = +1, 7-9 = 0, 10/J/Q/K/A = -1
+function hiLo(card) {
+  if (["2", "3", "4", "5", "6"].includes(card.rank)) return 1;
+  if (["7", "8", "9"].includes(card.rank)) return 0;
+  return -1;
 }
+function seeCard(card) { runningCount += hiLo(card); }
+
+function draw(faceUp = true) {
+  if (shoe.length === 0) newShoe(); // sécurité, n'arrive pas avec la carte de coupe
+  const card = shoe.pop();
+  if (shoe.length <= cutCard) reshuffleNext = true; // carte de coupe sortie
+  if (faceUp) seeCard(card);
+  return card;
+}
+
+const decksLeft = () => shoe.length / 52;
+const trueCount = () => runningCount / Math.max(decksLeft(), 0.5);
 function handValue(hand) {
   let total = 0, aces = 0;
   for (const c of hand) {
@@ -76,6 +109,11 @@ let bet = 0;
 let player = [];
 let dealer = [];
 let inRound = false;
+let holeSeen = false;
+
+function revealHole() {
+  if (!holeSeen && dealer.length > 1) { seeCard(dealer[1]); holeSeen = true; }
+}
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -84,6 +122,10 @@ const el = {
   dealerScore: $("dealerScore"), playerScore: $("playerScore"),
   betControls: $("betControls"), playControls: $("playControls"), endControls: $("endControls"),
   dealBtn: $("dealBtn"), doubleBtn: $("doubleBtn"),
+  shoeCards: $("shoeCards"), shoeDecks: $("shoeDecks"), discards: $("discards"),
+  shoeFill: $("shoeFill"), cutMark: $("cutMark"), deckSelect: $("deckSelect"),
+  runningCount: $("runningCount"), trueCount: $("trueCount"),
+  countValues: $("countValues"), countToggle: $("countToggle"),
 };
 
 // ----- Affichage -----
@@ -108,11 +150,29 @@ function render(revealDealer = !inRound) {
     ? (revealDealer ? handValue(dealer) : handValue([dealer[0]]))
     : "";
 
+  renderShoe();
+
   document.querySelectorAll(".chip").forEach((b) => {
     b.disabled = bet + Number(b.dataset.chip) > save.tokens;
   });
   el.dealBtn.disabled = bet === 0;
   el.doubleBtn.disabled = !(player.length === 2 && save.tokens >= bet);
+}
+
+function renderShoe() {
+  el.shoeCards.textContent = shoe.length;
+  el.shoeDecks.textContent = decksLeft().toFixed(1);
+  el.discards.textContent = discards;
+  el.shoeFill.style.width = (shoe.length / shoeSize) * 100 + "%";
+  el.cutMark.style.left = (cutCard / shoeSize) * 100 + "%";
+  el.deckSelect.value = save.decks;
+  el.deckSelect.disabled = inRound || player.length > 0;
+
+  const fmt = (n) => (n > 0 ? "+" : "") + n;
+  el.runningCount.textContent = fmt(runningCount);
+  el.trueCount.textContent = fmt(Math.round(trueCount() * 10) / 10);
+  el.countValues.classList.toggle("hidden", !save.showCount);
+  el.countToggle.textContent = save.showCount ? "🙈 Cacher le compte" : "👁 Vérifier mon compte";
 }
 
 function setMessage(text, kind = "") {
@@ -136,7 +196,8 @@ function deal() {
   save.tokens -= bet; // la mise est retirée immédiatement
   persist();
   player = [draw(), draw()];
-  dealer = [draw(), draw()];
+  dealer = [draw(), draw(false)]; // la 2e carte du croupier est face cachée
+  holeSeen = false;
   inRound = true;
   setMessage("Tirer ou rester ?");
   showControls("play");
@@ -153,6 +214,7 @@ function hit() {
 }
 
 function stand() {
+  revealHole();
   while (handValue(dealer) < 17) dealer.push(draw());
   finish();
 }
@@ -169,6 +231,7 @@ function doubleDown() {
 }
 
 function finish() {
+  revealHole();
   inRound = false;
   const p = handValue(player);
   const d = handValue(dealer);
@@ -205,8 +268,16 @@ function finish() {
 }
 
 function newHand() {
+  discards += player.length + dealer.length; // les cartes jouées vont à la défausse
   player = [];
   dealer = [];
+  if (reshuffleNext) {
+    newShoe();
+    setMessage("✂️ Carte de coupe atteinte : le sabot est remélangé (compte remis à 0).");
+    showControls("bet");
+    render();
+    return;
+  }
   // garde la mise précédente (divisée par 2 si on avait doublé) si possible
   bet = Math.min(bet, save.tokens);
   setMessage("Place ta mise pour commencer !");
@@ -280,6 +351,15 @@ $("hitBtn").onclick = hit;
 $("standBtn").onclick = stand;
 el.doubleBtn.onclick = doubleDown;
 $("againBtn").onclick = newHand;
+el.deckSelect.innerHTML = DECK_OPTIONS.map((n) => `<option value="${n}">${n} paquet${n > 1 ? "s" : ""}</option>`).join("");
+el.deckSelect.onchange = () => {
+  save.decks = Number(el.deckSelect.value);
+  persist();
+  newShoe();
+  setMessage(`Nouveau sabot de ${save.decks} paquet${save.decks > 1 ? "s" : ""} mélangé.`);
+  render();
+};
+el.countToggle.onclick = () => { save.showCount = !save.showCount; persist(); render(); };
 $("shopBtn").onclick = () => { renderShop(); $("shopModal").classList.remove("hidden"); };
 $("closeShop").onclick = () => $("shopModal").classList.add("hidden");
 $("shopModal").onclick = (e) => { if (e.target.id === "shopModal") $("shopModal").classList.add("hidden"); };

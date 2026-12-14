@@ -14,6 +14,27 @@
   </header>
 
   <main class="table">
+    <section class="shoe-panel">
+      <div class="shoe-info">
+        <label>Sabot :
+          <select id="deckSelect" title="Nombre de paquets mélangés ensemble"></select>
+        </label>
+        <span>🂠 <b id="shoeCards">0</b> cartes (≈<b id="shoeDecks">0</b> paquets)</span>
+        <span>🗑️ Défausse : <b id="discards">0</b></span>
+      </div>
+      <div class="shoe-bar" title="Cartes restantes dans le sabot. Le trait rouge est la carte de coupe : quand elle sort, on remélange à la fin de la main.">
+        <div class="shoe-fill" id="shoeFill"></div>
+        <div class="cut-mark" id="cutMark"></div>
+      </div>
+      <div class="count-box">
+        <span class="hint">Compte Hi-Lo : 2-6 = +1 · 7-9 = 0 · 10-A = −1</span>
+        <button id="countToggle" class="btn secondary small"></button>
+        <span id="countValues" class="hidden">
+          Compte courant : <b id="runningCount">0</b> · Compte réel : <b id="trueCount">0</b>
+        </span>
+      </div>
+    </section>
+
     <section class="hand-area">
       <h2>Croupier <span class="score" id="dealerScore"></span></h2>
       <div class="hand" id="dealerHand"></div>

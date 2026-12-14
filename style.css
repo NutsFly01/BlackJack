@@ -181,3 +181,41 @@ body {
   .hand { min-height: 90px; }
   .chip { width: 50px; height: 50px; }
 }
+
+/* ----- Sabot & comptage ----- */
+.shoe-panel {
+  margin-bottom: 1.2rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.shoe-info { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
+.shoe-info select {
+  font: inherit;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 0.15rem 0.3rem;
+}
+.shoe-info select option { color: #111; }
+.shoe-bar {
+  position: relative;
+  height: 8px;
+  margin: 0.6rem 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+.shoe-fill { height: 100%; background: #ffcc33; border-radius: 4px; transition: width 0.3s; }
+.cut-mark {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 16px;
+  background: #ff4040;
+  transform: translateX(-50%);
+}
+.count-box { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
+.count-box .hint { margin: 0; }
+.btn.small { padding: 0.25rem 0.7rem; font-size: 0.85rem; }
