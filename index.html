@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlackJack – Jetons &amp; Fonds d'écran</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>🂡 BlackJack</h1>
+    <div class="tokens" title="Tes jetons">🪙 <span id="tokens">0</span></div>
+    <button id="shopBtn" class="btn secondary">🛒 Boutique</button>
+  </header>
+
+  <main class="table">
+    <section class="hand-area">
+      <h2>Croupier <span class="score" id="dealerScore"></span></h2>
+      <div class="hand" id="dealerHand"></div>
+    </section>
+
+    <div class="message" id="message">Place ta mise pour commencer !</div>
+
+    <section class="hand-area">
+      <h2>Toi <span class="score" id="playerScore"></span></h2>
+      <div class="hand" id="playerHand"></div>
+    </section>
+
+    <section class="controls" id="betControls">
+      <div class="bet-display">Mise : 🪙 <span id="bet">0</span></div>
+      <div class="chips">
+        <button class="chip c10" data-chip="10">10</button>
+        <button class="chip c25" data-chip="25">25</button>
+        <button class="chip c50" data-chip="50">50</button>
+        <button class="chip c100" data-chip="100">100</button>
+      </div>
+      <div class="row">
+        <button id="clearBet" class="btn secondary">Effacer</button>
+        <button id="dealBtn" class="btn">Distribuer</button>
+      </div>
+    </section>
+
+    <section class="controls hidden" id="playControls">
+      <div class="row">
+        <button id="hitBtn" class="btn">Tirer</button>
+        <button id="standBtn" class="btn">Rester</button>
+        <button id="doubleBtn" class="btn secondary">Doubler</button>
+      </div>
+    </section>
+
+    <section class="controls hidden" id="endControls">
+      <div class="row">
+        <button id="againBtn" class="btn">Nouvelle main</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="shopModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2>🛒 Boutique de fonds d'écran</h2>
+        <button id="closeShop" class="btn secondary">✕</button>
+      </div>
+      <p class="hint">Gagne des jetons au BlackJack pour débloquer de nouveaux fonds d'écran.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
